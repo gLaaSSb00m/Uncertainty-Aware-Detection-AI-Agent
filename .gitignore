@@ -1,0 +1,6 @@
+.venv
+.venv-1
+CIFAR-10
+CIFAR-10.zip
+*.pth
+*.pt
