@@ -4,3 +4,4 @@ CIFAR-10
 CIFAR-10.zip
 *.pth
 *.pt
+secret.txt
