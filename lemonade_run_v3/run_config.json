@@ -8,7 +8,7 @@
       32
     ],
     "num_classes": 10,
-    "maximum_iterations": 25,
+    "maximum_iterations": 50,
     "discovery_epochs": 100,
     "final_epochs": 200,
     "batch_size": 128,
@@ -96,6 +96,6 @@
     "gpu_names": [
       "NVIDIA GeForce RTX 4080"
     ],
-    "timestamp": "2026-12-30T08:18:58.552641+00:00"
+    "timestamp": "2026-12-30T11:59:30.833133+00:00"
   }
 }
