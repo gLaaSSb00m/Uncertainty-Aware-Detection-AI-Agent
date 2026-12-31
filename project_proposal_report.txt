@@ -1,0 +1,347 @@
+PROJECT PROPOSAL AND DECISION REPORT
+Uncertainty-Aware Neural Architecture Discovery with Small Local LLMs
+Date: 31 December 2026
+
+======================================================================
+1. THE DECISION IN SHORT
+======================================================================
+
+Propose the project as a study of RELIABILITY, not as a race for accuracy.
+
+Working title:
+  "Do LLM-Discovered Networks Know When They Are Wrong?
+   Reliability-Aware Neural Architecture Discovery with Small Local LLMs"
+
+Main idea:
+  An LLM and an expert system design image classifiers. The search judges
+  each design by how trustworthy its probabilities are, not only by how often
+  it is right. Everything runs on one 16 GB GPU with open LLMs.
+
+Main change to the method:
+  Replace the current score (validation accuracy - ECE) with validation NLL,
+  then retrain the best few designs with several seeds before choosing.
+
+First journal to try:  Knowledge-Based Systems
+Status:                a promising plan. NOT ready to submit yet (section 6).
+
+Terms used here
+  ECE   gap between stated confidence and real accuracy. Lower is better.
+  NLL   score for the whole predicted probability. It punishes wrong answers
+        and wrong confidence together. Lower is better.
+  AURC  how well confidence separates right from wrong answers. Lower is better.
+  NAS   neural architecture search.
+  TTA   test-time augmentation.
+  OOD   out-of-distribution: images unlike the training data.
+
+======================================================================
+2. WHAT THE PAPERS SHOW
+======================================================================
+
+The folder has 52 files, which are 49 different works (see the appendix).
+
+2.1 LLM-based search is already crowded
+  - LEMONADE [06] is the direct parent of this project: LLM + expert system +
+    rulebook + combined score. It reports 95.54% on CIFAR-10 with GPT-4o.
+  - EvoTreeNAD [18] reports 2.05% CIFAR-10 error (about 97.95% accuracy).
+  - HypoExplore [05, 20] reports 94.1% with under 1M parameters.
+  - Your best three-seed result is 93.8%. The training recipes differ, so this
+    is not an exact comparison, but accuracy is not where this project can win.
+
+2.2 Small and local LLMs alone are not new either
+  - CoDA-NAS [11] uses only a local open model.
+  - The skin-lesion paper [52] compares LLMs from 0.6B to 70B parameters.
+    It picks from a fixed menu of 55,296 designs, with 4-bit models and one
+    seed per run. Your LLM writes free PyTorch code at full precision.
+
+2.3 Uncertainty-aware search exists, but without an LLM
+  - UA-NAS [46] searches for accuracy, ECE and hardware cost using a Gaussian
+    process. It is the closest competitor on the uncertainty side. It is a
+    recent Research Square preprint, so treat its numbers with care: for
+    example, the text says ECE rises 2.5 times where its table shows about 2.0.
+  - AutoDEUQ [07], AutoGNNUQ [44], NADS [28], UraeNAS [48] and BNAS-UQ [08]
+    also combine search with uncertainty. None uses an LLM.
+
+2.4 The gap
+  A term search of all 52 texts found no LLM-based search paper that reports
+  ECE. My web searches also found no paper joining LLM-based search with
+  calibration. This is good evidence, not proof. In the paper write
+  "to the best of our knowledge", and search again just before submission.
+
+2.5 The most useful technical lesson
+  "A Benchmark Study on Calibration" [02] tested 117,702 networks and found:
+  - ECE rankings before and after temperature scaling are almost unrelated.
+  - ECE after temperature scaling depends strongly on the number of bins.
+  - A network that is well calibrated on one dataset may not be on another.
+  So ECE after temperature scaling is a weak search target, and that is what
+  the notebook uses now. AutoDEUQ [07] and AutoGNNUQ [44] use NLL instead.
+
+======================================================================
+3. WHAT YOUR OWN RESULTS SHOW
+======================================================================
+
+All values are from your saved runs. Test values use TTA.
+
+3.1 The current ECE term mostly adds noise
+  - Over a whole search it hardly matters: ranking by the score and ranking by
+    plain accuracy agree almost fully (rank correlation 0.95 to 1.00).
+  - Among the best designs it does matter: it changed the winner in 3 of 4 runs.
+  - But ECE on 5,000 images has a sampling error of about 0.0023, and the ten
+    best designs differ by only 0.008 to 0.012 in total. Much of that
+    difference is noise.
+
+3.2 NLL would have chosen better designs in these runs
+
+  Run        Chosen now              Chosen by NLL           Result
+  Qwen 1.5B  iter 38: 92.93%, 0.222  iter 36: 93.83%, 0.199  NLL better
+  Gemma 2B   iter 13: 90.85%, 0.288  iter 19: 91.20%, 0.270  NLL better
+  R1 1.5B    iter 37: 89.61%, 0.315  iter 37 (the same)      no change
+  (mean test accuracy and mean test NLL over 3 training seeds)
+
+  This is a promising sign, NOT proof. It is three searches on one dataset,
+  and I looked at it after the results were known.
+
+3.3 An idea I rejected
+  AutoDEUQ suggests combining different discovered networks. I tested this on
+  your saved predictions. Three different networks did not clearly beat three
+  copies of one good network:
+    Qwen   93.5% (different) against 94.4% (three copies of iteration 36)
+    Gemma  92.5% against 92.5%
+    R1     90.9% against 90.7%
+  Keep ensembles as a comparison, not as a main contribution.
+
+3.4 LLM comparison so far
+
+  LLM        Valid designs  Final accuracy  ECE     NLL    Parameters
+  Qwen 1.5B  44 of 50       93.22%          0.0088  0.219  1.8M
+  Gemma 2B   38 of 50       90.95%          0.0123  0.282  1.6M
+  R1 1.5B    34 of 50       89.49%          0.0095  0.318  44.4M
+
+  There is one search per LLM, so this cannot show which LLM is better.
+  Also, Qwen's v3 run was stopped at 25 iterations and then continued to 50.
+
+======================================================================
+4. WHAT TO PROPOSE
+======================================================================
+
+4.1 Research questions
+  RQ1  Are networks designed by LLMs reliable, or only accurate?
+  RQ2  Does putting reliability inside the search help, compared with
+       searching for accuracy and calibrating afterwards?
+  RQ3  Does the benefit hold for damaged images and for unknown classes?
+  RQ4  How much of the result comes from the LLM, and how much from the expert
+       rules, repeated trials and luck?
+
+4.2 Planned contributions
+  C1  A reliability-aware version of LLM + expert-system discovery, in open
+      PyTorch code, on one consumer GPU.
+  C2  A two-step selection rule: rank by validation NLL, then retrain the top
+      designs with several seeds and choose by mean VALIDATION NLL.
+  C3  A repeated-search study of reliability: ECE, NLL, AURC, OOD detection,
+      TTA against MC dropout, with non-LLM baselines.
+
+  C2 needs careful wording. Selection noise in LLM loops has been studied
+  (arXiv 2610.09239), and noise in LLM-based NAS rankings has been analysed
+  (arXiv 2605.30103). Neither is in your folder. Read and cite both. The new
+  part here is the reliability target and its test in architecture discovery.
+
+4.3 What "detection" should mean
+  The current title says "Uncertainty Aware Detection". Reviewers may expect
+  object detection. State clearly that you detect WRONG and UNKNOWN
+  predictions, or remove the word from the title.
+
+4.4 Do not call the method LEMONADE
+  Two published methods already use that name: Elsken et al. (2019) and Rahman
+  et al. [06]. Choose a new name and describe [06] openly as the starting point.
+
+======================================================================
+5. WHY THIS DECISION
+======================================================================
+
+  Option                          Decision  Reason
+  Compete on accuracy             No        Others report 95.5% to 98%.
+  "Small local LLMs can do NAS"   No        Papers 11 and 52 are too close.
+                                            Keep it as a secondary point.
+  Use a 14B or larger LLM         No        About 2 days or more per search
+                                            here, and it does not fill the gap.
+  Ensemble of found networks      No        Your data does not support it.
+  Reliability inside LLM search   YES       Clear gap, fits the current code,
+                                            fits your GPU, and useful even if
+                                            the answer is negative.
+
+  The last point matters. If NLL selection does not help, "calibrating after
+  the search is enough" is still a useful, publishable answer. Decide the tests
+  before running them, and report the result either way.
+
+======================================================================
+6. WHAT MUST BE DONE BEFORE SUBMISSION
+======================================================================
+
+6.1 Experiments (required)
+
+  Search methods to compare, same budget for all:
+    A  accuracy only, then temperature scaling
+    B  accuracy - ECE (the current score)
+    C  validation NLL
+    D  C + retraining the top designs (reuses the searches from C)
+    E  random code changes, no LLM
+    F  LLM without the expert rules
+
+  Datasets:
+    CIFAR-10     main benchmark
+    DermaMNIST   medical images, where wrong confidence matters
+    CIFAR-100    harder test, best method and baselines only
+    CIFAR-10-C   damaged images, for testing only
+    SVHN         unknown images, for testing only
+
+  LLMs: Qwen 1.5B for every method; Gemma 2B and DeepSeek R1 1.5B for C only.
+
+  Repeats: at least 3 full SEARCHES per setting, not only 3 training seeds.
+  Fixed references: ResNet-18 and MobileNetV2 with the same training recipe.
+  Statistics: mean, standard deviation, paired tests, confidence intervals.
+
+  Rough cost: your searches took about 3 to 4 hours each. Around 45 to 55
+  searches plus retraining is roughly 9 to 12 days of GPU time on your PC.
+
+6.2 Do this first (about 2 to 3 days of GPU time)
+  Run A, B and C on CIFAR-10, 3 searches each. Then decide:
+    - C has lower test NLL than A and B in most repeats: continue as planned.
+    - No clear difference: write it as an empirical study around RQ1 and RQ4.
+
+6.3 Problems to fix in the current project
+  - lemonade_run_v3/run_config.json names DeepSeek 14B, but the search history
+    shows that Qwen 1.5B made those results. A later start overwrote the file.
+    Correct it, or the results will look wrong to a reader.
+  - Never choose a design by its test score. Section 3.2 is only a hint.
+  - The LLM probably saw CIFAR-10 solutions during its training. Paper 14 warns
+    about this risk. The medical dataset helps to answer it.
+  - Report LLM name, precision, prompts, failed designs and total GPU time.
+
+======================================================================
+7. Q1 JOURNALS
+======================================================================
+
+  Order  Journal                        Impact factor*  Quartile*
+  1      Knowledge-Based Systems        8.0             Q1 (AI)
+  2      Applied Soft Computing         7.8             Q1 (AI)
+  3      Scientific Reports             4.9             Q1 (Multidisciplinary)
+  Other  Swarm and Evolutionary Comp.   9.6             Q1 (AI)
+  Other  Expert Systems with Appl.      9.4             Q1
+  Other  Engineering Applications of AI 9.0             Q1 (AI)
+
+  * From journal-tracking websites, and Elsevier's shop page for Engineering
+    Applications of AI. Some sites disagree (for example 8.2 or 9.6 for Swarm
+    and Evolutionary Computation). I could not open the official Clarivate list.
+    Check every journal in Journal Citation Reports, through your university
+    library, before you submit.
+
+  1. Knowledge-Based Systems (first choice)
+     The method joins expert rules with an LLM, which is what this journal's
+     name and readers are about. Present the rulebook and the reliability
+     feedback as the knowledge part. Needs the full experiments in section 6.
+
+  2. Applied Soft Computing (second choice)
+     Suits a hybrid of rules, search and neural networks. Good if the main
+     result is the practical method.
+
+  3. Scientific Reports (safer choice)
+     It published LEMONADE [06], so the topic clearly fits, and it judges
+     soundness more than novelty. Best if the result is negative or mixed. It
+     is open access and charges a fee, so check the price first.
+
+  Use the others only if the paper changes:
+     Swarm and Evolutionary Computation: if you develop the search algorithm.
+     Engineering Applications of AI: if you add a real engineering application.
+     Expert Systems with Applications: if the medical use becomes the focus.
+
+  No journal can be promised. With today's results (one search per LLM, one
+  dataset, no non-LLM baseline) I expect rejection from all of them.
+
+======================================================================
+8. NEXT STEPS
+======================================================================
+
+  1. Fix the v3 config file and commit.
+  2. Add NLL as a search score, and selection by mean validation NLL.
+  3. Add the random-change baseline and the no-rules setting.
+  4. Run the first test in section 6.2.
+  5. Decide between a method paper and an empirical study.
+  6. Run the remaining experiments, then write.
+
+======================================================================
+APPENDIX: THE PAPERS AND HOW TO USE THEM
+======================================================================
+
+How they were read: I read the abstract or opening of all 52 files, and the
+conclusion or limitations of most. I read most of papers 02, 06 and 46, and
+the parts of 48 and 52 that matter here. I did NOT read every page of every
+paper. Read any paper in full yourself before you cite a detail from it.
+
+Duplicates: 44 = 45 (same paper). 05 and 20 are two versions of one work.
+25 is the earlier preprint of 06.
+File 52 is a complete PDF saved as "Unconfirmed 40328.crdownload". Rename it.
+
+MUST CITE: closest to this project
+  06  LEMONADE (Scientific Reports 2025)  direct parent method
+  25  LeMo-NADe preprint                  earlier version of 06
+  46  UA-NAS                              closest uncertainty competitor, no LLM
+  02  Benchmark study on calibration      why ECE is a weak search target
+  52  LLM NAS for skin lesions            closest small-LLM and medical work
+  11  CoDA-NAS                            local LLM, statistical checks
+  47  Importance of evolutionary search   why simple baselines and repeats matter
+  05  HypoExplore (arXiv version)         open discovery, CIFAR-10 and MedMNIST
+  20  HypoExplore (other version)         same work as 05
+  18  EvoTreeNAD                          strong recent results, repeated runs
+
+UNCERTAINTY AND SEARCH WITHOUT AN LLM
+  07  AutoDEUQ                            ensembles, selection by NLL
+  08  BNAS-UQ                             Bayesian search for sales forecasts
+  10  Calibrating with predecessors       calibration and overfitting
+  13  DUC-Former                          search and calibration for video
+  28  NADS                                search for OOD detection
+  35  NAS ensembles for flow forecasting  uncertainty in physics
+  44  AutoGNNUQ                           ensembles for molecules, uses NLL
+  45  AutoGNNUQ                           duplicate of 44
+  48  UraeNAS                             search tested on CIFAR-10-C
+
+LLM-BASED ARCHITECTURE SEARCH: related work section
+  12  CoLLM-NAS                two cooperating LLMs
+  14  Data-local LLM NAS       private data; warns about LLM memory
+  15  Delta-based NAS          LLM writes small code changes
+  17  Few-shot prompting       three examples worked best
+  19  GraphIR                  graph view of the code
+  21  NN-Caption               image captioning models
+  22  UH-NAS                   unusual hardware
+  23  AutoCD                   graph networks for communities
+  24  Hydro-turbine LLM NAS    fault detection
+  26  LLMatic                  LLM with quality-diversity search
+  29  NNGPT                    LLM as an AutoML system
+  31  NADER                    team of LLM agents
+  32  ASI-ARCH                 autonomous research on attention
+  33  PhaseNAS                 small LLM first, then a large one
+  34  QuaNAG                   memory-limited devices
+  36  SAGE-NAS                 LLM with a graph evaluator
+  37  SEKI                     self-improving search
+  40  SPARK                    one focused change at a time
+  41  FairNAD                  design ideas taken from papers
+  50  Hydropower CNN-LSTM      fault diagnosis
+  51  RZ-NAS                   training-free scores with reflection
+
+SUPPORTING: cite only if needed
+  30  NACHOS                   early-exit networks
+  38  Software energy with LLM local LLM, ten seeds per setting
+  42  Code embeddings for NAS  predicting performance from code
+  43  Transferable surrogates  predicting performance
+
+NOT NEEDED: general LLM papers
+  01 Moxin, 03 Qwen and DeepSeek review, 04 LLM compression review,
+  09 CHIMERA, 16 EfficientLLM, 27 Multi-agent supernet, 39 SpikingBrain,
+  49 Which LLM to fine-tune
+  (03 may help when you describe the Qwen and DeepSeek models.)
+
+ADD TO YOUR FOLDER: found online, abstracts read only
+  arXiv 2610.09239  The Winner's Curse in LLM Self-Improvement Loops
+  arXiv 2605.30103  Convergence Theory for Iterative LLM-Based NAS
+  arXiv 2604.16555  LLM as a Tool, Not an Agent (NAS)
+
+Journal data sources: bioxbio.com, wos-journal.info, journalmetrics.org,
+researcher.life, shop.elsevier.com (seen in search results, December 2026)

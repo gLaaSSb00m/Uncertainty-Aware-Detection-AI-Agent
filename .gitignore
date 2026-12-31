@@ -5,3 +5,4 @@ CIFAR-10.zip
 *.pth
 *.pt
 secret.txt
+paper
