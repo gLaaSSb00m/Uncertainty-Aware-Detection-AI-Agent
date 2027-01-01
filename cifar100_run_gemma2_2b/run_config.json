@@ -1,0 +1,103 @@
+{
+  "task": {
+    "initial_command": "Please suggest a pytorch image classification model with input shape of (3,32,32) and output of 100",
+    "append_code_rules": true,
+    "input_shape": [
+      3,
+      32,
+      32
+    ],
+    "num_classes": 100,
+    "maximum_iterations": 50,
+    "discovery_epochs": 100,
+    "final_epochs": 200,
+    "batch_size": 128,
+    "final_batch_size": 256,
+    "optimizer": "adam",
+    "learning_rate": 0.0005,
+    "weight_decay": 0.0003,
+    "cosine_annealing": true,
+    "label_smoothing": 0.1,
+    "use_amp": true,
+    "checkpoint_every": 10,
+    "accuracy_threshold": 0.99,
+    "validation_accuracy_threshold": 0.99,
+    "overfitting_threshold": 0.05,
+    "over_regularization_threshold": 0.05,
+    "fps_threshold": 14000.0,
+    "training_energy_threshold": 50000.0,
+    "validation_energy_threshold": 50.0,
+    "parameter_limit": null,
+    "flops_limit": 1000000000.0,
+    "WA": 1.0,
+    "WT": 0.0,
+    "WE": 0.0,
+    "WF": 0.0,
+    "WU": 1.0,
+    "ece_threshold": 0.05,
+    "calibration_bins": 15,
+    "uncertainty_method": "tta",
+    "mc_samples": 20,
+    "abstain_confidence": 0.5,
+    "inference_batch_size": 256,
+    "fps_warmup_iters": 10,
+    "fps_timed_iters": 50,
+    "val_fraction": 0.1,
+    "train_eval_subset": 10000,
+    "random_crop_padding": 4,
+    "horizontal_flip": true,
+    "rotation_degrees": 10,
+    "cutout_size": 0,
+    "final_cutout_size": 8,
+    "normalize_mean": [
+      0.5071,
+      0.4865,
+      0.4409
+    ],
+    "normalize_std": [
+      0.2673,
+      0.2564,
+      0.2762
+    ],
+    "gpu_data_pipeline": true,
+    "num_workers": 4,
+    "qwen_model_name": "google/gemma-2-2b-it",
+    "qwen_max_new_tokens": 8192,
+    "llm_load_in_4bit": false,
+    "llm_gpu_memory_gb": 10.0,
+    "llm_temperature": 0.7,
+    "llm_top_p": 0.9,
+    "duplicate_temperature_step": 0.3,
+    "refine_from": "best",
+    "focus_on_stagnation": true,
+    "max_repair_attempts": 3,
+    "max_generation_attempts": 3,
+    "device": "cuda",
+    "random_seed": 42
+  },
+  "run": {
+    "data_root": "CIFAR-100/official",
+    "output_dir": "./cifar100_run_gemma2_2b",
+    "resume_dir": null,
+    "dataset_name": "",
+    "run_final_training": true,
+    "run_seed_study": true,
+    "seed_study_top_k": 3,
+    "seed_study_seeds": [
+      0,
+      1,
+      2
+    ],
+    "free_llm_before_final_training": true
+  },
+  "environment": {
+    "python_version": "3.14.3 (tags/v3.14.3:323c59a, Feb  3 2026, 16:04:56) [MSC v.1944 64 bit (AMD64)]",
+    "torch_version": "2.16.0+cu132",
+    "cuda_available": true,
+    "cuda_version": "13.2",
+    "gpu_names": [
+      "NVIDIA GeForce RTX 4080"
+    ],
+    "timestamp": "2027-01-01T11:03:48.241441+00:00"
+  }
+}
