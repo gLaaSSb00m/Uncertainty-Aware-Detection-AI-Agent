@@ -6,3 +6,6 @@ CIFAR-10.zip
 *.pt
 secret.txt
 paper
+cifar100-image-classification
+cifar100-image-classification.zip
+CIFAR-100
